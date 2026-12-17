@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sieveJEPA: a method for separating individual variables from learned representations</title>
+<meta name="description" content="Matched pairs act like an intervention that separates the variables mixed in a learned representation, across encoders and wherever pairs can be formed; a second route uses the order of frames.">
+<link rel="stylesheet" href="assets/style.css">
+</head><body>
+<nav class="top"><div><b>sieveJEPA</b><a href="#idea">Idea</a><a href="#results">Results</a><a href="technical-report/">Technical report</a><a href="assets/technical_report.pdf">Technical report (PDF)</a><a href="assets/brief.pdf">Brief (PDF)</a><a href="https://github.com/arion-a/SIEVE-JEPA">Code</a></div></nav>
+<main>
+
+<h1>A method for separating individual variables from learned representations</h1>
+<p class="meta">Abhinav Anand</p>
+<p class="lead">A learned representation usually carries several variables mixed together. Separating them gives a variable-based representation, with a significant advantage for downstream planning and prediction and for the efficiency of training. <code>sieve_matched_pairs</code> separates them using interventions: pairs of states that share the value of one variable. It works on a frozen encoder, across a range of encoders, and applies to any setting where such pairs can be formed. A second route, <code>sieve_timescale</code>, uses the order of frames.</p>
+<video class="hero" controls preload="metadata" poster="assets/video_poster.jpg"><source src="assets/sieve_overview_female.mp4" type="video/mp4">Your browser does not support the video tag.</video>
+<div class="btns"><a class="btn primary" href="technical-report/">Technical report</a><a class="btn" href="assets/technical_report.pdf">Technical report (PDF)</a><a class="btn" href="assets/brief.pdf">Brief (PDF)</a><a class="btn" href="assets/methods_report.pdf">Methods report (PDF)</a><a class="btn" href="https://github.com/arion-a/SIEVE-JEPA">Code</a></div>
+
+<h2 id="idea">The idea</h2>
+<p>An encoder fixes its representation only up to a rotation, so a single coordinate usually mixes several variables. The more abstract a variable is (velocity or energy rather than colour or shape), the more it should contribute to prediction and planning, which is why each variable should be separable. This work uses two signals:</p>
+<div class="cards">
+<div class="card"><b><code>sieve_matched_pairs</code></b><p>An intervention that holds one variable fixed and changes the others. Compare these pairs with fully independent pairs: what is missing from the embedding differences is exactly the part that carries that variable. It needs only second-moment matrices of the differences: one pass over the pairs, no reconstruction, no retraining.</p></div>
+<div class="card"><b><code>sieve_timescale</code></b><p>Variables change at different speeds. One rotation that makes the change-over-time matrices of all lags diagonal at once returns one coordinate per variable. It needs no labels and no pairs.</p></div>
+</div>
+<figure><img src="assets/toy_matched_pairs.png" alt="Matched pairs toy example"><figcaption>Matched pairs on a two-factor toy: sharing factor 1 removes the spread along factor 1's direction, and that missing direction is recovered.</figcaption></figure>
+<figure><img src="assets/toy_timescale.png" alt="Time-scale toy example"><figcaption>Time scale on a toy: a fast and a slow factor mixed by a rotation are separated by the one rotation that diagonalises the lag matrices.</figcaption></figure>
+
+<h2 id="results">Results at a glance</h2>
+<div class="cards">
+<div class="card"><div class="big">0.99–1.00</div><p><code>sieve_matched_pairs</code> keeps this share of what an encoder holds about each variable, with leakage ≤ 0.07, on five very different encoders (autoencoder, β-VAE, LeJEPA, DINOv2, V-JEPA 2.1) across PickCube and Shapes3D.</p></div>
+<div class="card"><div class="big">0.98</div><p><code>sieve_timescale</code> separates eight factors with <em>identical</em> footprints but different speeds, where a footprint method scores at chance (0.64).</p></div>
+<div class="card"><div class="big">20</div><p>independent variables separated by <code>sieve_timescale</code> (score 0.92–0.96, against 0.48 unrotated).</p></div>
+</div>
+<figure><img src="assets/controlled_2x2.png" alt="Controlled test"><figcaption>Controlled test: DSReg and <code>sieve_timescale</code> each succeed where their own structure is present, and in complementary cells.</figcaption></figure>
+<p>On four independently trained LeJEPA encoders in a moving-disc world, <code>sieve_timescale</code> and DSReg both lift the score from 0.44 to about 0.6 without retraining, and <code>sieve_matched_pairs</code> keeps all of what the encoders hold about each variable (leakage 0.30 with block sizes counted by the method itself, 0.15 with the true sizes given). <a href="technical-report/">The technical report</a> gives the mathematics, assumptions and every result, each with a visual explainer.</p>
+
+<h2>Where this is going</h2>
+<p>Variable-based representations have a significant advantage in prediction and planning. <code>sieve_matched_pairs</code> separates a learned representation into its variables wherever matched pairs can be formed, and pairs can come from a simulator, an intervention, or be estimated from the observations. Footprints, matched pairs and time scales are complementary; combining them, and applying them to real video, is the next step. The results here are on synthetic and rendered data.</p>
+
+<footer>Disclosure of AI use: LLM assistants were used to generate code, to search the literature, and for plotting and polishing. All outputs were verified by the author, who takes responsibility for the final content.</footer>
+</main></body></html>

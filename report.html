@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIEVE</title>
+<style>
+body{margin:0;background:#fff;color:#222;font:18px/1.6 Georgia,"Times New Roman",serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;line-height:1.25;margin:0 0 6px}
+h2{font-size:21px;margin:40px 0 8px}
+p{margin:0 0 14px}
+a{color:#1a4f8a}
+.by{color:#666;font-size:15px;margin-bottom:28px}
+svg{display:block;width:100%;height:auto;margin:14px 0 4px}
+svg text{font-family:Georgia,serif;fill:#222}
+.cap{font-size:15px;color:#555;margin-bottom:20px}
+table{border-collapse:collapse;margin:10px 0 18px;font-size:17px}
+td,th{border-bottom:1px solid #ccc;padding:5px 18px 5px 0;text-align:left;font-weight:normal}
+th{border-bottom:2px solid #222}
+.end{margin-top:40px;padding-top:14px;border-top:1px solid #ccc;font-size:16px}
+</style></head><body><main>
+
+<h1>SIEVE: Spectral Iteration for Extracting Variable Embeddings</h1>
+<p><em>Recovering the underlying factors from an encoded representation, one at a time.</em></p>
+
+<h2>The question</h2>
+<p>Take a picture of a robot scene. A few things can change in it: where the cube is, its colour, the light, the camera angle. An encoder turns the picture into a long list of numbers. This list is the <b>encoded representation</b> (or embedding) of the picture.</p>
+<p>Each picture gets its own list, and every one of these encoded representations carries a huge mixture of the same variables: cube, colour, light and camera are all present together, blended into every number. Can we recover each factor separately, one small piece of the list per variable? This is the problem of <b>recovering the underlying variables (factors) from an encoded representation</b>.</p>
+
+<svg viewBox="0 0 600 210" role="img" aria-label="Several pictures are encoded into several encoded representations. Each representation is a mixture of cube, colour, light and camera. SIEVE separates each factor out.">
+ <rect x="10" y="20" width="60" height="44" fill="none" stroke="#222" stroke-width="2"/><circle cx="32" cy="44" r="8" fill="none" stroke="#222" stroke-width="2"/>
+ <rect x="10" y="80" width="60" height="44" fill="none" stroke="#222" stroke-width="2"/><circle cx="32" cy="104" r="8" fill="none" stroke="#222" stroke-width="2"/>
+ <rect x="10" y="140" width="60" height="44" fill="none" stroke="#222" stroke-width="2"/><circle cx="32" cy="164" r="8" fill="none" stroke="#222" stroke-width="2"/>
+ <text x="40" y="200" text-anchor="middle" font-size="14">pictures</text>
+ <path d="M80 105 H120" stroke="#222" stroke-width="2"/><path d="M113 99 L122 105 L113 111" fill="none" stroke="#222" stroke-width="2"/>
+ <text x="100" y="95" text-anchor="middle" font-size="13">encoder</text>
+ <rect x="135" y="30" width="10" height="26" fill="#e9b44c"/>
+ <rect x="145" y="30" width="10" height="26" fill="#9bc79b"/>
+ <rect x="155" y="30" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="165" y="30" width="10" height="26" fill="#c49bc7"/>
+ <rect x="175" y="30" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="185" y="30" width="10" height="26" fill="#e9b44c"/>
+ <rect x="195" y="30" width="10" height="26" fill="#c49bc7"/>
+ <rect x="205" y="30" width="10" height="26" fill="#9bc79b"/>
+ <rect x="215" y="30" width="10" height="26" fill="#e9b44c"/>
+ <rect x="225" y="30" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="235" y="30" width="10" height="26" fill="#9bc79b"/>
+ <rect x="245" y="30" width="10" height="26" fill="#c49bc7"/>
+ <rect x="255" y="30" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="265" y="30" width="10" height="26" fill="#e9b44c"/>
+ <rect x="275" y="30" width="10" height="26" fill="#9bc79b"/>
+ <rect x="285" y="30" width="10" height="26" fill="#c49bc7"/>
+ <rect x="135" y="30" width="160" height="26" fill="none" stroke="#222" stroke-width="2"/>
+ <rect x="135" y="90" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="145" y="90" width="10" height="26" fill="#c49bc7"/>
+ <rect x="155" y="90" width="10" height="26" fill="#e9b44c"/>
+ <rect x="165" y="90" width="10" height="26" fill="#9bc79b"/>
+ <rect x="175" y="90" width="10" height="26" fill="#c49bc7"/>
+ <rect x="185" y="90" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="195" y="90" width="10" height="26" fill="#9bc79b"/>
+ <rect x="205" y="90" width="10" height="26" fill="#e9b44c"/>
+ <rect x="215" y="90" width="10" height="26" fill="#9bc79b"/>
+ <rect x="225" y="90" width="10" height="26" fill="#c49bc7"/>
+ <rect x="235" y="90" width="10" height="26" fill="#e9b44c"/>
+ <rect x="245" y="90" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="255" y="90" width="10" height="26" fill="#c49bc7"/>
+ <rect x="265" y="90" width="10" height="26" fill="#9bc79b"/>
+ <rect x="275" y="90" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="285" y="90" width="10" height="26" fill="#e9b44c"/>
+ <rect x="135" y="90" width="160" height="26" fill="none" stroke="#222" stroke-width="2"/>
+ <rect x="135" y="150" width="10" height="26" fill="#c49bc7"/>
+ <rect x="145" y="150" width="10" height="26" fill="#e9b44c"/>
+ <rect x="155" y="150" width="10" height="26" fill="#9bc79b"/>
+ <rect x="165" y="150" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="175" y="150" width="10" height="26" fill="#e9b44c"/>
+ <rect x="185" y="150" width="10" height="26" fill="#9bc79b"/>
+ <rect x="195" y="150" width="10" height="26" fill="#c49bc7"/>
+ <rect x="205" y="150" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="215" y="150" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="225" y="150" width="10" height="26" fill="#e9b44c"/>
+ <rect x="235" y="150" width="10" height="26" fill="#c49bc7"/>
+ <rect x="245" y="150" width="10" height="26" fill="#9bc79b"/>
+ <rect x="255" y="150" width="10" height="26" fill="#e9b44c"/>
+ <rect x="265" y="150" width="10" height="26" fill="#c49bc7"/>
+ <rect x="275" y="150" width="10" height="26" fill="#7fb3d5"/>
+ <rect x="285" y="150" width="10" height="26" fill="#9bc79b"/>
+ <rect x="135" y="150" width="160" height="26" fill="none" stroke="#222" stroke-width="2"/>
+ <text x="215" y="200" text-anchor="middle" font-size="14">encoded representations</text>
+ <text x="215" y="18" text-anchor="middle" font-size="13">each a mixture of all four</text>
+ <path d="M305 105 H345" stroke="#222" stroke-width="2"/><path d="M338 99 L347 105 L338 111" fill="none" stroke="#222" stroke-width="2"/>
+ <text x="325" y="95" text-anchor="middle" font-size="13">SIEVE</text>
+ <rect x="360" y="22" width="120" height="26" fill="#e9b44c" stroke="#222" stroke-width="2"/>
+ <text x="492" y="40" font-size="15">cube</text>
+ <rect x="360" y="62" width="120" height="26" fill="#7fb3d5" stroke="#222" stroke-width="2"/>
+ <text x="492" y="80" font-size="15">colour</text>
+ <rect x="360" y="102" width="120" height="26" fill="#9bc79b" stroke="#222" stroke-width="2"/>
+ <text x="492" y="120" font-size="15">light</text>
+ <rect x="360" y="142" width="120" height="26" fill="#c49bc7" stroke="#222" stroke-width="2"/>
+ <text x="492" y="160" font-size="15">camera</text>
+ <text x="420" y="200" text-anchor="middle" font-size="14">one separate piece per factor</text>
+</svg>
+
+<h2>The idea</h2>
+<p>Take two pictures that are the same except for one thing, say the cube moved. Look at how the list changed. Only the cube's part of the list moved. That tells us which part of the list carries the cube.</p>
+<p>Now take two pictures where the cube <em>and</em> the colour are different. More of the list moves. The new part, compared with before, belongs to the colour.</p>
+<p>So we climb a ladder. Each step lets one more thing differ. Whatever is new at a step belongs to the thing we just added. We take that piece out and go on to the next step. Like a sieve: each pass catches one kind of thing. The method works on the spectrum (the eigenvalues and eigenvectors) of how the list changes, and repeats this step by step, hence <em>spectral iteration</em>.</p>
+
+<svg viewBox="0 0 600 190" role="img" aria-label="A ladder of picture pairs. Step 1: only the cube differs. Step 2: cube and colour. Step 3: cube, colour and light. The new part at each step is picked out.">
+ <g stroke="#222" stroke-width="2" fill="none">
+  <rect x="10" y="20" width="60" height="40"/><rect x="90" y="20" width="60" height="40"/>
+  <rect x="10" y="80" width="60" height="40"/><rect x="90" y="80" width="60" height="40"/>
+  <rect x="10" y="140" width="60" height="40"/><rect x="90" y="140" width="60" height="40"/>
+  <path d="M70 40 H90 M70 100 H90 M70 160 H90" stroke-dasharray="3 3"/>
+ </g>
+ <text x="170" y="45" font-size="15">step 1: only the cube differs</text>
+ <text x="170" y="105" font-size="15">step 2: cube and colour differ</text>
+ <text x="170" y="165" font-size="15">step 3: cube, colour, light differ</text>
+ <rect x="440" y="28" width="40" height="22" fill="#e9b44c" stroke="#222" stroke-width="2"/>
+ <rect x="440" y="88" width="40" height="22" fill="#e9b44c" fill-opacity=".45" stroke="#222" stroke-width="2"/>
+ <rect x="480" y="88" width="40" height="22" fill="#7fb3d5" stroke="#222" stroke-width="2"/>
+ <rect x="440" y="148" width="80" height="22" fill="#e9b44c" fill-opacity=".45" stroke="#222" stroke-width="2"/>
+ <rect x="520" y="148" width="40" height="22" fill="#9bc79b" stroke="#222" stroke-width="2"/>
+ <text x="500" y="16" font-size="13" text-anchor="middle">part of the list that moved</text>
+</svg>
+
+<h2>Test 1: a clean synthetic world</h2>
+<p>First we built a world where we know the answer. The factors are smooth random numbers (Gaussian), and the encoder is trained to undo the mixing.</p>
+<p><b>Result:</b> every factor came back almost perfectly, in a piece of exactly the right size, with nothing leaking from one factor into another. When the encoder keeps the information, the method finds it.</p>
+
+<h2>Test 2: robot pictures</h2>
+<p>Then we tried a simulated robot arm picking up a cube. Nine things vary: gripper opening, arm pose, cube yaw, cube position, cube colour, light tint, brightness and the camera. We used an autoencoder and asked how much of each factor we could get back.</p>
+<table>
+<tr><th>How well it came back</th><th>Which factors</th></tr>
+<tr><td>Well</td><td>arm pose, cube position, camera</td></tr>
+<tr><td>Partly</td><td>cube colour, brightness, light tint</td></tr>
+<tr><td>Hardly</td><td>gripper opening, cube yaw</td></tr>
+</table>
+<p>The pattern is simple. <b>If the representation carries a factor strongly, SIEVE recovers it strongly. If it barely carries it, there is little to recover.</b> This held both with and without whitening (a standard step that evens out the list before we start).</p>
+
+<h2>What whitening changes</h2>
+<p>With whitening, each factor comes out spread over hundreds of directions in the list. Without it, the same factor sits in just a few. The factor is found either way, but without whitening its piece is much smaller and tidier.</p>
+
+<svg viewBox="0 0 600 110" role="img" aria-label="With whitening a factor is spread over many directions; without it, only a few">
+ <text x="10" y="30" font-size="16">with whitening</text>
+ <rect x="170" y="14" width="420" height="22" fill="#7fb3d5" fill-opacity=".5" stroke="#222" stroke-width="2"/>
+ <text x="170" y="56" font-size="14">spread over hundreds of directions</text>
+ <text x="10" y="92" font-size="16">without</text>
+ <rect x="170" y="76" width="14" height="22" fill="#e9b44c" stroke="#222" stroke-width="2"/>
+ <text x="196" y="93" font-size="14">a handful</text>
+</svg>
+
+<p>Why does it spread? Our reading: the autoencoder is non-linear and the factors come in steps (a few levels each), while the clean world was linear and Gaussian. We have <em>not</em> tested this directly. It is our best explanation, not a result.</p>
+
+<h2>What this means</h2>
+<p>SIEVE finds what the representation carries. If a factor is carried strongly, it comes out. If a factor is barely carried, there is little to recover.</p>
+
+<div class="end"><a href="details.html">Detailed report</a></div>
+</main></body></html>
